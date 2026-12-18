@@ -1,3 +1,12 @@
+0.8.0
+-----
+
+* Repackage to uv/hatchling, with PyPI trusted publishing
+* Version is derived from the git tag
+* Python 3.9 or later, 3.7 and 3.8 support dropped
+* Auto-detect Tufty 2350 for `32blit install`
+* Set the correct PID for DFU - thanks @Daft-Freak
+
 0.7.4
 -----
 
