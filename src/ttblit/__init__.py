@@ -1,7 +1,6 @@
 
-__version__ = '0.7.4'
-
 import logging
+from importlib.metadata import PackageNotFoundError, version
 
 import click
 
@@ -13,6 +12,11 @@ from .tool.metadata import metadata_cli
 from .tool.packer import pack_cli
 from .tool.relocs import relocs_cli
 from .tool.setup import setup_cli
+
+try:
+    __version__ = version("32blit")
+except PackageNotFoundError:
+    __version__ = "0.0.0"
 
 
 @click.group()

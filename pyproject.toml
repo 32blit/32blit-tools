@@ -1,13 +1,13 @@
 [build-system]
-requires = ["hatchling", "hatch-fancy-pypi-readme", "hatch-requirements-txt"]
+requires = ["hatchling", "hatch-fancy-pypi-readme", "uv-dynamic-versioning"]
 build-backend = "hatchling.build"
 
 [project]
 name = "32blit"
-dynamic = ["version", "readme", "optional-dependencies"]
+dynamic = ["version", "readme"]
 description = "32Blit asset preparation and upload tools"
 license = {file = "LICENSE"}
-requires-python = ">= 3.7"
+requires-python = ">= 3.9"
 authors = [
     { name = "Philip Howard", email = "phil@pimoroni.com" },
 ]
@@ -23,11 +23,11 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Software Development",
     "Topic :: Software Development :: Libraries",
@@ -46,22 +46,34 @@ dependencies = [
 ]
 
 [project.urls]
-GitHub = "https://www.github.com/pimoroni/32blit-tools"
+GitHub = "https://www.github.com/32blit/32blit-tools"
 Homepage = "https://32blit.com"
 
 [project.scripts]
 32blit = "ttblit:main"
 
-[tool.hatch.version]
-path = "ttblit/__init__.py"
-
-[tool.hatch.build]
-include = [
-    "ttblit",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE"
+[dependency-groups]
+dev = [
+    "check-manifest",
+    "ruff==0.15.20",
+    "codespell",
+    "pre-commit",
+    "twine",
+    "hatch",
+    "hatch-fancy-pypi-readme",
+    "uv-dynamic-versioning",
+    "tox",
+    "pdoc",
 ]
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+fallback-version = "0.0.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ttblit"]
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -69,7 +81,8 @@ include = [
 ]
 exclude = [
     ".*",
-    "dist"
+    "dist",
+    "uv.lock"
 ]
 
 [tool.hatch.metadata.hooks.fancy-pypi-readme]
@@ -91,24 +104,27 @@ exclude = [
 ]
 line-length = 200
 
+[tool.ruff.lint]
+extend-select = ["I"]
+
 [tool.codespell]
 skip = """
 ./.tox,\
+./.venv,\
 ./.egg,\
 ./.git,\
 ./__pycache__,\
 ./build,\
-./dist.\
+./dist,\
+./tests/resources\
 """
-
-[tool.isort]
-extend_skip = [
-    'tests/'
-]
 
 [tool.check-manifest]
 ignore = [
+    'Makefile',
     'tox.ini',
     'tests/*',
     '.coveragerc',
+    '.editorconfig',
+    '.pre-commit-config.yaml'
 ]

@@ -1,4 +1,0 @@
-[run]
-source = ttblit
-omit =
-    .tox/*
