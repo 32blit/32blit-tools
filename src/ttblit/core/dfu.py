@@ -2,9 +2,7 @@ import pathlib
 import zlib
 
 import construct
-from construct import (Checksum, Const, CString, Flag, GreedyBytes,
-                       GreedyRange, Hex, Int8ul, Int16ul, Int32ul, Padded,
-                       Padding, Prefixed, RawCopy, Rebuild, Struct, len_, this)
+from construct import Checksum, Const, CString, Flag, GreedyBytes, GreedyRange, Hex, Int8ul, Int16ul, Int32ul, Padded, Padding, Prefixed, RawCopy, Rebuild, Struct, len_, this
 
 DFU_SIGNATURE = b'DfuSe'
 DFU_size = Rebuild(Int32ul, 0)

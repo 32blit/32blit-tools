@@ -10,10 +10,7 @@ from PIL import Image
 
 from ..asset.builder import AssetBuilder
 from ..asset.formatters.c import c_initializer
-from ..core.struct import (blit_game, blit_game_with_meta,
-                           blit_game_with_meta_and_relo, blit_icns,
-                           struct_blit_image, struct_blit_image_bi,
-                           struct_blit_meta_standalone, struct_blit_pixel)
+from ..core.struct import blit_game, blit_game_with_meta, blit_game_with_meta_and_relo, blit_icns, struct_blit_image, struct_blit_image_bi, struct_blit_meta_standalone, struct_blit_pixel
 from ..core.yamlloader import YamlLoader
 
 

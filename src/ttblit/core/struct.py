@@ -1,9 +1,6 @@
 import binascii
 
-from construct import (Adapter, Bytes, Checksum, Const, GreedyBytes, Int8ul,
-                       Int16ul, Int32ub, Int32ul, Optional, PaddedString,
-                       Prefixed, PrefixedArray, RawCopy, Rebuild, Struct, len_,
-                       this)
+from construct import Adapter, Bytes, Checksum, Const, GreedyBytes, Int8ul, Int16ul, Int32ub, Int32ul, Optional, PaddedString, Prefixed, PrefixedArray, RawCopy, Rebuild, Struct, len_, this
 
 from .compression import ImageCompressor
 

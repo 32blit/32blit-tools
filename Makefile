@@ -1,70 +1,82 @@
-LIBRARY_VERSION=$(shell grep version src/setup.cfg | awk -F" = " '{print $$2}')
-LIBRARY_NAME=$(shell grep name src/setup.cfg | awk -F" = " '{print $$2}')
+LIBRARY_NAME := $(shell hatch project metadata name 2> /dev/null)
+LIBRARY_VERSION := $(shell grep -m 1 '^[0-9]' CHANGELOG.md)
+BUILD_VERSION := $(shell hatch version 2> /dev/null)
 
-.PHONY: usage install uninstall
+.PHONY: usage version install uninstall dev-deps check pre-commit qa pytest nopost tag build clean testdeploy deploy
 usage:
-	@echo "${LIBRARY_NAME}"
-	@echo "Version: ${LIBRARY_VERSION}\n"
+ifdef LIBRARY_NAME
+	@echo "Library: ${LIBRARY_NAME}"
+	@echo "Next version: ${LIBRARY_VERSION} (from CHANGELOG.md)"
+	@echo "Build version: ${BUILD_VERSION} (from the git tag)\n"
+else
+	@echo "WARNING: You should 'make dev-deps'\n"
+endif
 	@echo "Usage: make <target>, where target is one of:\n"
-	@echo "install:       install ${LIBRARY_NAME} locally from source"
-	@echo "uninstall:     uninstall ${LIBRARY_NAME}"
-	@echo "check:         peform basic integrity checks on the codebase"
-	@echo "python-readme: generate src/README.md from README.md + src/CHANGELOG.txt"
-	@echo "python-wheels: build python .whl files for distribution"
-	@echo "python-sdist:  build python source distribution"
-	@echo "python-clean:  clean python build and dist directories"
-	@echo "python-dist:   build all python distribution files"
-	@echo "python-testdeploy: build all and deploy to test PyPi"
-	@echo "tag:           tag the repository with the current version"
+	@echo "install:      install the library locally from source"
+	@echo "uninstall:    uninstall the local library"
+	@echo "dev-deps:     install Python dev dependencies"
+	@echo "check:        verify CHANGELOG.md has an entry for an untagged version"
+	@echo "qa:           run package QA (check-manifest, build, twine)"
+	@echo "pre-commit:   run pre-commit hooks (lint, whitespace) on all files"
+	@echo "pytest:       run Python test fixtures"
+	@echo "clean:        clean Python build and dist directories"
+	@echo "build:        build Python distribution files"
+	@echo "testdeploy:   build and upload to test PyPi"
+	@echo "deploy:       build and upload to PyPi"
+	@echo "tag:          tag the repository with the version from CHANGELOG.md\n"
+
+version:
+	@echo "${LIBRARY_VERSION} (next, from CHANGELOG.md)"
+	@echo "${BUILD_VERSION} (build, from the git tag)"
 
 install:
-	./install.sh
+	python3 -m pip install .
 
 uninstall:
-	./uninstall.sh
+	python3 -m pip uninstall 32blit
+
+dev-deps:
+	python3 -m pip install --group dev
+	pre-commit install
 
 check:
-	@echo "Checking for trailing whitespace"
-	@! grep -IUrn --color "[[:blank:]]$$" --exclude-dir=sphinx --exclude-dir=.tox --exclude-dir=.git --exclude=PKG-INFO
-	@echo "Checking for DOS line-endings"
-	@! grep -IUrn --color "" --exclude="*.tmx" --exclude-dir=sphinx --exclude-dir=.tox --exclude-dir=.git --exclude=Makefile
-	@echo "Checking src/CHANGELOG.txt"
-	@cat src/CHANGELOG.txt | grep ^${LIBRARY_VERSION}
-	@echo "Checking src/ttblit/__init__.py"
-	@cat src/ttblit/__init__.py | grep "^__version__ = '${LIBRARY_VERSION}'"
+	@if [ -z "${LIBRARY_VERSION}" ]; then \
+		echo "No version heading at the top of CHANGELOG.md."; \
+		exit 1; \
+	fi
+	@if git rev-parse -q --verify "refs/tags/v${LIBRARY_VERSION}" > /dev/null; then \
+		echo "v${LIBRARY_VERSION} is already tagged. Add a CHANGELOG.md entry for the new version."; \
+		exit 1; \
+	fi
+	@echo "CHANGELOG.md is ready for v${LIBRARY_VERSION}."
 
-tag:
+pre-commit:
+	pre-commit run --all-files
+
+qa:
+	tox -e qa
+
+pytest:
+	tox -e py
+
+nopost:
+	@POST_VERSION=`echo "${BUILD_VERSION}" | awk -F '.' '{print $$4}'`; \
+	if [ -n "$$POST_VERSION" ]; then \
+		echo "Found .$$POST_VERSION on the build version; tag a release first."; \
+		exit 1; \
+	fi
+
+tag: check
 	git tag -a "v${LIBRARY_VERSION}" -m "Version ${LIBRARY_VERSION}"
 
-python-readme: src/README.md
+build:
+	uv build
 
-python-license: src/LICENSE.txt
+clean:
+	-rm -r dist
 
-src/README.md: README.md src/CHANGELOG.txt
-	cp README.md src/README.md
-	printf "\n\n# Changelog\n\n" >> src/README.md
-	cat src/CHANGELOG.txt >> src/README.md
+testdeploy: build
+	twine upload --repository testpypi dist/*
 
-src/LICENSE.txt: LICENSE
-	cp LICENSE src/LICENSE.txt
-
-python-wheels: python-readme python-license
-	cd src; python3 setup.py bdist_wheel
-
-python-sdist: python-readme python-license
-	cd src; python3 setup.py sdist
-
-python-clean:
-	-rm -r src/dist
-	-rm -r src/build
-	-rm -r src/*.egg-info
-
-python-dist: python-clean python-wheels python-sdist
-	ls src/dist
-	-python3 -m twine check src/dist/*
-
-python-testdeploy: python-dist
-	twine upload --repository testpypi src/dist/*
-
-python-deploy: check python-dist
-	twine upload src/dist/*
+deploy: nopost build
+	twine upload dist/*
